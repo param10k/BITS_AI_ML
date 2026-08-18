@@ -57,21 +57,11 @@ def validate_features(df: pd.DataFrame) -> list[str] | None:
         return None
 
     upload_cols = [c for c in df.columns if c != TARGET_COLUMN]
-    has_attr = any(str(c).startswith("Attr_") for c in upload_cols)
-    has_feature = any(str(c).startswith("Feature_") for c in upload_cols)
-
     message = (
         f"Expected {len(FEATURE_COLUMNS)} feature columns "
         f"(`Feature_1` … `Feature_{len(FEATURE_COLUMNS)}`). "
         f"Missing {len(missing)} column(s), e.g. `{missing[0]}`."
     )
-    if has_attr and not has_feature:
-        message += (
-            " Your file uses `Attr_*` columns (old Landsat dataset). "
-            "Please upload the QSAR `test_data.csv` from this project."
-        )
-    elif has_feature and not has_attr:
-        message += " Try clicking **Clear cache & reload** in the sidebar, then re-upload."
     st.error(message)
     with st.expander("Columns found in uploaded file"):
         st.write(upload_cols[:10])
@@ -97,10 +87,6 @@ def compute_metrics(y_true, y_pred, y_proba) -> dict:
     }
 
 
-def metrics_to_dataframe(metrics: dict) -> pd.DataFrame:
-    return pd.DataFrame([metrics])
-
-
 def classification_report_dataframe(y_true, y_pred) -> pd.DataFrame:
     report = classification_report(
         y_true,
@@ -115,31 +101,26 @@ def classification_report_dataframe(y_true, y_pred) -> pd.DataFrame:
             continue
         value = report[label]
         if isinstance(value, dict):
-            rows.append({"Class": label, **value})
+            rows.append(
+                {
+                    "Class": label,
+                    "precision": f"{value['precision']:.4f}",
+                    "recall": f"{value['recall']:.4f}",
+                    "f1-score": f"{value['f1-score']:.4f}",
+                    "support": int(value["support"]),
+                }
+            )
         else:
             rows.append(
                 {
                     "Class": label,
-                    "precision": None,
-                    "recall": None,
-                    "f1-score": round(value, 4),
-                    "support": None,
+                    "precision": "-",
+                    "recall": "-",
+                    "f1-score": f"{float(value):.4f}",
+                    "support": len(y_true),
                 }
             )
-    return pd.DataFrame(rows).round(4)
-
-
-def class_balance_table(y_true: pd.Series) -> pd.DataFrame:
-    counts = y_true.value_counts().sort_index()
-    total = len(y_true)
-    return pd.DataFrame(
-        {
-            "Class": counts.index,
-            "Label": [SHORT_LABELS[i] for i in counts.index],
-            "Count": counts.values,
-            "Percentage": (counts.values / total * 100).round(1),
-        }
-    )
+    return pd.DataFrame(rows)
 
 
 def plot_confusion_matrix(y_true, y_pred):
@@ -147,7 +128,7 @@ def plot_confusion_matrix(y_true, y_pred):
     cm = confusion_matrix(y_true, y_pred, labels=labels)
     tick_labels = [f"{SHORT_LABELS[label]}\n({label})" for label in labels]
 
-    fig, ax = plt.subplots(figsize=(6, 5))
+    fig, ax = plt.subplots(figsize=(5, 4))
     sns.heatmap(
         cm,
         annot=True,
@@ -158,6 +139,7 @@ def plot_confusion_matrix(y_true, y_pred):
         ax=ax,
         linewidths=0.5,
         linecolor="white",
+        cbar=False,
     )
     ax.set_xlabel("Predicted")
     ax.set_ylabel("Actual")
@@ -181,25 +163,31 @@ def main() -> None:
 
     with st.sidebar:
         st.header("Controls")
-        uploaded_file = st.file_uploader("Upload test CSV", type=["csv"])
+        uploaded_file = st.file_uploader(
+            "Upload test_data.csv",
+            type=["csv"],
+            help="Upload the test_data.csv file from the project repository.",
+        )
         selected_model = st.selectbox("Select ML Model", list(MODEL_OPTIONS.keys()))
-        show_report = st.checkbox("Show classification report", value=True)
-
-        if st.button("Clear cache & reload"):
-            st.cache_resource.clear()
-            st.rerun()
 
         st.divider()
         st.subheader("Expected file format")
         st.markdown(
-            f"- **Features:** `Feature_1` … `Feature_{len(FEATURE_COLUMNS)}`\n"
-            f"- **Target:** `{TARGET_COLUMN}` as `0`/`1` or `NRB`/`RB`\n"
-            "- **File:** `test_data.csv` from project root"
+            f"""
+| Column | Description |
+| --- | --- |
+| `Feature_1` … `Feature_{len(FEATURE_COLUMNS)}` | {len(FEATURE_COLUMNS)} numeric QSAR molecular descriptors |
+| `{TARGET_COLUMN}` | Target label: `0` = NRB, `1` = RB (or `NRB` / `RB`) |
+
+**File name:** `test_data.csv` (test set only)
+"""
         )
-        st.markdown("**Steps:**\n1. Upload CSV\n2. Select model\n3. View metrics")
 
     if uploaded_file is None:
-        st.info("Upload `test_data.csv` from the sidebar to begin evaluation.")
+        st.info(
+            "Upload **test_data.csv** from the project repository using the sidebar "
+            "to evaluate the selected model."
+        )
         return
 
     try:
@@ -235,13 +223,18 @@ def main() -> None:
     st.divider()
 
     with st.container(border=True):
-        st.subheader("Dataset overview")
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Rows uploaded", len(df))
+        c1, c2, c3, c4 = st.columns(4)
+        counts = y_true.value_counts().sort_index()
+        total = len(y_true)
+        c1.metric("Rows", len(df))
         c2.metric("Features", len(FEATURE_COLUMNS))
-        c3.metric("Target column", TARGET_COLUMN)
-        st.markdown("**Class distribution**")
-        st.dataframe(class_balance_table(y_true), use_container_width=True, hide_index=True)
+        c3.metric("NRB (0)", int(counts.get(0, 0)))
+        c4.metric("RB (1)", int(counts.get(1, 0)))
+        st.caption(
+            f"Target column: `{TARGET_COLUMN}` · "
+            f"Class split: NRB {counts.get(0, 0) / total:.1%}, "
+            f"RB {counts.get(1, 0) / total:.1%}"
+        )
 
     st.divider()
 
@@ -255,47 +248,23 @@ def main() -> None:
         m5.metric("F1", f"{metrics['F1']:.4f}")
         m6.metric("MCC", f"{metrics['MCC']:.4f}")
         st.caption("Positive class: RB (readily biodegradable)")
-        st.markdown("**Metrics summary**")
-        st.dataframe(metrics_to_dataframe(metrics), use_container_width=True, hide_index=True)
 
     st.divider()
 
     with st.container(border=True):
-        st.subheader("Confusion matrix")
-        st.pyplot(plot_confusion_matrix(y_true, y_pred))
+        col_cm, col_report = st.columns([2, 3])
 
-    if show_report:
-        st.divider()
-        with st.container(border=True):
+        with col_cm:
+            st.subheader("Confusion matrix")
+            st.pyplot(plot_confusion_matrix(y_true, y_pred), use_container_width=True)
+
+        with col_report:
             st.subheader("Classification report")
             st.dataframe(
                 classification_report_dataframe(y_true, y_pred),
                 use_container_width=True,
                 hide_index=True,
             )
-
-    st.divider()
-    with st.expander("Prediction preview (first 10 rows)"):
-        preview = pd.DataFrame(
-            {
-                "Row": range(1, 11),
-                "Actual": [SHORT_LABELS[v] for v in y_true.head(10).values],
-                "Predicted": [SHORT_LABELS[v] for v in y_pred[:10]],
-                "Match": [
-                    "Yes" if a == p else "No"
-                    for a, p in zip(y_true.head(10).values, y_pred[:10])
-                ],
-            }
-        )
-        st.dataframe(preview, use_container_width=True, hide_index=True)
-
-    with st.expander("View sample uploaded data (Class + first 5 features)"):
-        sample_cols = [TARGET_COLUMN] + FEATURE_COLUMNS[:5]
-        display_df = df[sample_cols].head(10).copy()
-        display_df[TARGET_COLUMN] = [
-            SHORT_LABELS.get(int(v), v) for v in display_df[TARGET_COLUMN]
-        ]
-        st.dataframe(display_df, use_container_width=True, hide_index=True)
 
 
 if __name__ == "__main__":
