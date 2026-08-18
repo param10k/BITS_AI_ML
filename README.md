@@ -1,6 +1,6 @@
 ﻿# ML Assignment 2 — QSAR Biodegradation Classification
 
-**BITS Pilani | Machine Learning | Assignment 2**
+**BITS Pilani | Machine Learning | Assignment 2 | Param Puranik**
 
 End-to-end binary classification project: train and compare five ML models on chemical biodegradability data, evaluate with six metrics, and deploy an interactive Streamlit app.
 
