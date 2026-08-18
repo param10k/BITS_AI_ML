@@ -42,8 +42,7 @@ The goal is to predict whether a chemical compound is **readily biodegradable** 
 
 ## c. GitHub repository link
 
-**Repository:** `https://github.com/<your-username>/ml-assignment-2-qsar-biodegradation`
-
+**Repository:** [https://github.com/param10k/BITS_AI_ML/tree/ML_Assignment_2](https://github.com/param10k/BITS_AI_ML/tree/ML_Assignment_2)
 
 ---
 
@@ -69,23 +68,21 @@ Five classifiers were trained on the same training set and evaluated on the held
 
 ### Observations on model performance
 
-| ML Model Name                    | Observation about model performance                                                                                                                                                      |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logistic Regression              | Strong baseline with high AUC (0.91). Performs well on linearly separable molecular patterns and gives balanced precision and recall on the minority RB class.                           |
-| Decision Tree                    | Lowest AUC (0.78) among the five models. Tends to overfit on descriptor interactions; acceptable accuracy but weaker probability ranking for ranking compounds.                          |
-| kNN                              | Good recall on the RB class (0.80) after feature scaling. Performance depends on local similarity of molecular descriptors; inference cost grows with upload size.                       |
+| ML Model Name                    | Observation about model performance |
+| -------------------------------- | ----------------------------------- |
+| Logistic Regression              | Strong baseline with high AUC (0.91). Performs well on linearly separable molecular patterns and gives balanced precision and recall on the minority RB class. |
+| Decision Tree                    | Lowest AUC (0.78) among the five models. Tends to overfit on descriptor interactions; acceptable accuracy but weaker probability ranking for ranking compounds. |
+| kNN                              | Good recall on the RB class (0.80) after feature scaling. Performance depends on local similarity of molecular descriptors; inference cost grows with upload size. |
 | Naive Bayes                      | Highest recall (0.94) but lowest precision (0.53), so it flags many compounds as biodegradable. The feature-independence assumption is unrealistic for correlated molecular descriptors. |
-| Random Forest (Ensemble)         | Best accuracy (0.88) and AUC (0.94). Handles non-linear descriptor relationships and class imbalance better than a single tree; strongest precision on RB.                               |
-| Overall Winner for your dataset? | **Random Forest (Ensemble)** is the overall winner for this imbalanced QSAR biodegradation task, where **AUC, MCC, F1, and Precision** matter most to rank compounds reliably            |
-|                                  | and avoid false "readily biodegradable" calls in environmental screening; Random Forest performs best on these,                                                                          |
-|                                  | while **kNN** is the best alternative when higher recall on the RB class is more important than precision.                                                                               |
+| Random Forest (Ensemble)         | Best accuracy (0.88) and AUC (0.94). Handles non-linear descriptor relationships and class imbalance better than a single tree; strongest precision on RB. |
+| Overall Winner for your dataset? | **Random Forest (Ensemble)** is the overall winner for this imbalanced QSAR biodegradation task, where **AUC, MCC, F1, and Precision** matter most to rank compounds reliably and avoid false "readily biodegradable" calls in environmental screening; Random Forest performs best on these, while **kNN** is the best alternative when higher recall on the RB class is more important than precision. |
 
 ---
 
 ## Project structure
 
 ```
-Assignment2/
+BITS_AI_ML/
 ├── app.py
 ├── config.py
 ├── train_models.py
@@ -105,8 +102,7 @@ Assignment2/
 
 ## Streamlit deployment
 
-**Live app:** `https://<your-app>.streamlit.app`
-
+**Live app:** [https://bitsaiml-ml.streamlit.app/](https://bitsaiml-ml.streamlit.app/)
 
 ---
 
